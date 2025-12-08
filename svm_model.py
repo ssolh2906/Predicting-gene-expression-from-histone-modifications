@@ -40,4 +40,17 @@ regions_df = pd.read_csv(
     comment = None
 )
 
-print(regions_df.head())
+# replacing numbers with gene names
+X = df_z.copy()
+X.index = regions_df["name"].values
+
+# Downloading read counts
+counts_df = pd.read_csv(
+    "data/gene_counts.txt",
+    sep="\t",
+    comment="#",
+    header=0,
+    index_col=0
+)
+
+print(counts_df.head)
