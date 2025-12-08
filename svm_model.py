@@ -53,4 +53,37 @@ counts_df = pd.read_csv(
     index_col=0
 )
 
-print(counts_df.head)
+#cleaning up chromosome name
+y = counts_df[["Chr", "ENCFF572SPV.bam"]].copy()
+y["Chr_trimmed"] = y["Chr"].str.split(";").str[0]
+
+y.index = y.index.astype(str)   # gene names
+y = y.rename(columns = {"ENCFF572SPV.bam": "count"})
+y = y.drop("Chr", axis=1)
+
+# creating X and Y dataframe for SVM
+common = X.index.intersection(y.index)
+
+X_aligned_df = X.loc[common]
+y_aligned_df = y.loc[common]
+
+# Create pseudo counts for gene expression
+y_aligned_log_df = y_aligned_df.copy()
+y_aligned_log_df["count"] = np.log2(y_aligned_df["count"] + 1)
+
+# Feature engineering No.1
+X_aligned_df["H3K4me1_core_mean"] = X_aligned_df.iloc[:,38:42].mean(axis=1)
+X_aligned_df["H3K4me3_core_mean"] = X_aligned_df.iloc[:,118:122].mean(axis=1)
+X_aligned_df["H3K27ac_core_mean"] = X_aligned_df.iloc[:,198:202].mean(axis=1)
+X_aligned_df["H3K27me3_core_mean"] = X_aligned_df.iloc[:,278:282].mean(axis=1)
+
+# Feature Engineering No.2
+X_aligned_df["Actives_product"] = (X_aligned_df["H3K4me3_core_mean"] *X_aligned_df["H3K27ac_core_mean"])
+
+# Feature engineering No.3
+epsilon = 1e-6
+X_aligned_df["r_a_ratio"] = (
+    (X_aligned_df["H3K27me3_core_mean"] + epsilon) /
+    (X_aligned_df["H3K4me3_core_mean"] + epsilon)
+)
+print(X_aligned_df)
