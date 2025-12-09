@@ -147,7 +147,7 @@ print(f"Pearson correlation coefficient: {pearson_coeff[0]}")
 # Hyperparameter tuning model version
 
 param_grid = {'C': [3, 10, 30],
-              'gamma': [0.0003, 0.001, 0.003, 0.01],
+              'gamma': [0.001, 0.003, 0.01],
               'epsilon': [0.05, 0.1, 0.2],
               'kernel': ['rbf']}
 
