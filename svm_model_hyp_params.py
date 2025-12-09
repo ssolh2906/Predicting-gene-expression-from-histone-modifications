@@ -1,3 +1,5 @@
+import os
+
 from sklearn.preprocessing import StandardScaler
 from sklearn.model_selection import GroupShuffleSplit
 from sklearn.svm import SVR
@@ -168,6 +170,27 @@ r2 = r2_score(y_test, y_pred)
 print(f"R-squared score: {r2}")
 pearson_coeff = pearsonr(y_test, y_pred)
 print(f"Pearson correlation coefficient: {pearson_coeff[0]}")
+
+best_model_path = os.path.join("result", "best_svr_model.pkl")
+with open(best_model_path, "wb") as f:
+    pickle.dump(grid.best_estimator_, f)
+
+grid_search_result = {
+    "best_params": grid.best_params_,
+    "best_score": grid.best_score_,
+    "cv_results": grid.cv_results_,  # dict 형태
+    "scoring": grid.scoring,
+    "n_splits": grid.cv.get_n_splits() if hasattr(grid.cv, "get_n_splits") else grid.cv,
+    "param_grid": grid.param_grid,
+}
+
+grid_result_path = os.path.join("result", "grid_search_results.pkl")
+with open(grid_result_path, "wb") as f:
+    pickle.dump(grid_search_result, f)
+
+print(f"Saved best model to: {best_model_path}")
+print(f"Saved grid search results to: {grid_result_path}")
+
 #
 # # Training with the best parameters
 #
