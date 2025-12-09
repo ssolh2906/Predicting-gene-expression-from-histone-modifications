@@ -6,6 +6,8 @@ from sklearn.metrics import mean_absolute_error, r2_score
 from scipy.stats import pearsonr
 import pandas as pd
 import numpy as np
+import pickle
+import torch
 
 # Histone matrix
 hist_df = pd.read_csv(
@@ -146,6 +148,19 @@ r2 = r2_score(y_test, y_pred)
 print(f"R-squared score: {r2}")
 pearson_coeff = pearsonr(y_test, y_pred)
 print(f"Pearson correlation coefficient: {pearson_coeff[0]}")'''
+
+# Use GPU if possible
+if torch.cuda.is_available():
+    device = torch.device("cuda")
+    torch.backends.cudnn.benchmark = True
+elif torch.backends.mps.is_available():
+    device = torch.device("mps")  # Apple GPU
+    print("Using Apple MPS (Metal) GPU")
+else:
+    device = torch.device("cpu")  # No available GPU
+torch.set_num_threads(12)
+
+print(f"Using device {device}")
 
 # Training with the best parameters
 
