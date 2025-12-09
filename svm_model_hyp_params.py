@@ -27,6 +27,7 @@ hist_range = [
     [240, 319],  # histone H3K27me3
 ]
 
+# X scaling (Normalization)
 for start, end in hist_range:
     cols = list(range(start, end + 1))
     scaler = StandardScaler().fit(hist_df.iloc[:, cols].values)
@@ -71,12 +72,19 @@ y = y.drop("Chr", axis=1)
 # creating X and Y dataframe for SVM
 common = X.index.intersection(y.index)
 
+# Align X and y based on common gene names
 X_aligned_df = X.loc[common]
 y_aligned_df = y.loc[common]
 
 # Create pseudo counts for gene expression
 y_aligned_log_df = y_aligned_df.copy()
 y_aligned_log_df["count"] = np.log2(y_aligned_df["count"] + 1)
+
+# Y scaling (Normalization)
+y_scaler = StandardScaler()
+y_aligned_log_df["count"] = y_scaler.fit_transform(
+    y_aligned_log_df[["count"]]
+)
 
 # Feature engineering No.1
 X_aligned_df["H3K4me1_core_mean"] = X_aligned_df.iloc[:, 38:42].mean(axis=1)
@@ -136,9 +144,9 @@ print(f"Pearson correlation coefficient: {pearson_coeff[0]}")
 
 # Hyperparameter tuning model version
 
-param_grid = {'C': [0.1, 1, 10, 100, 1000],
-              'gamma': [1, 0.1, 0.01, 0.001, 0.0001],
-              'epsilon': [0.1, 0.01],
+param_grid = {'C': [3, 10, 30],
+              'gamma': [0.0003, 0.001, 0.003, 0.01],
+              'epsilon': [0.05, 0.1, 0.2],
               'kernel': ['rbf']}
 
 grid = GridSearchCV(SVR(), param_grid, refit=True, verbose=3, cv=5, scoring='r2', n_jobs=-1)
@@ -160,26 +168,26 @@ r2 = r2_score(y_test, y_pred)
 print(f"R-squared score: {r2}")
 pearson_coeff = pearsonr(y_test, y_pred)
 print(f"Pearson correlation coefficient: {pearson_coeff[0]}")
-
-# Training with the best parameters
-
-svr = SVR(kernel='rbf', C=10, gamma=0.001, epsilon=0.1).fit(X_train, y_train)
-y_pred = svr.predict(X_test)
-mae = mean_absolute_error(y_test, y_pred)
-print("Mean Absolute Error:", mae)
-r2 = r2_score(y_test, y_pred)
-print(f"R-squared score: {r2}")
-pearson_coeff = pearsonr(y_test, y_pred)
-print(f"Pearson correlation coefficient: {pearson_coeff[0]}")
-
-with open('result/svm_model.pkl', 'wb') as f:
-    pickle.dump(svr, f)
-
-results = {
-    "mae": mae,
-    "r2": r2,
-    "pearson": pearson_coeff[0]
-}
-
-with open('result/test_result.pkl', 'wb') as f:
-    pickle.dump(results, f)
+#
+# # Training with the best parameters
+#
+# svr = SVR(kernel='rbf', C=10, gamma=0.001, epsilon=0.1).fit(X_train, y_train)
+# y_pred = svr.predict(X_test)
+# mae = mean_absolute_error(y_test, y_pred)
+# print("Mean Absolute Error:", mae)
+# r2 = r2_score(y_test, y_pred)
+# print(f"R-squared score: {r2}")
+# pearson_coeff = pearsonr(y_test, y_pred)
+# print(f"Pearson correlation coefficient: {pearson_coeff[0]}")
+#
+# with open('result/svm_model.pkl', 'wb') as f:
+#     pickle.dump(svr, f)
+#
+# results = {
+#     "mae": mae,
+#     "r2": r2,
+#     "pearson": pearson_coeff[0]
+# }
+#
+# with open('result/test_result.pkl', 'wb') as f:
+#     pickle.dump(results, f)
