@@ -9,20 +9,20 @@ import numpy as np
 import pickle
 import torch
 
-# Histone matrix
+# Load Histone matrix
 hist_df = pd.read_csv(
     "data/histoneTssMatrix.cleaned.tab",
     sep="\t",
     comment="#",
-    header = None
+    header=None
 )
 
 print("hist_df shape:", hist_df.shape)
 df_z = hist_df.copy()
 
 hist_range = [
-    [0, 79],     # histone H3K4me1
-    [80, 159],   # histone H3K4me3
+    [0, 79],  # histone H3K4me1
+    [80, 159],  # histone H3K4me3
     [160, 239],  # histone H3K27ac
     [240, 319],  # histone H3K27me3
 ]
@@ -32,26 +32,26 @@ for start, end in hist_range:
     scaler = StandardScaler().fit(hist_df.iloc[:, cols].values)
     df_z.iloc[:, cols] = scaler.transform(hist_df.iloc[:, cols].values)
 
-# Sortedregions.bed
+# Load Sortedregions.bed: Map gene names
 regions_df = pd.read_csv(
     "data/sortedregions.bed",
     sep="\t",
     header=None,
     names=[
-    "chrom", "start", "end", "name", "score",
-    "strand", "thickStart", "thickEnd",
-    "itemRGB", "blockCount", "blockSizes",
-    "blockStart", "deepTools_group"
-],
+        "chrom", "start", "end", "name", "score",
+        "strand", "thickStart", "thickEnd",
+        "itemRGB", "blockCount", "blockSizes",
+        "blockStart", "deepTools_group"
+    ],
     skiprows=1,
-    comment = None
+    comment=None
 )
 
-# replacing numbers with gene names
+# replacing index with gene names
 X = df_z.copy()
 X.index = regions_df["name"].values
 
-# Downloading read counts
+# Downloading read counts (RNA expression data)
 counts_df = pd.read_csv(
     "data/gene_counts.txt",
     sep="\t",
@@ -60,12 +60,12 @@ counts_df = pd.read_csv(
     index_col=0
 )
 
-#cleaning up chromosome name
+# cleaning up chromosome name
 y = counts_df[["Chr", "ENCFF572SPV.bam"]].copy()
 y["Chr_trimmed"] = y["Chr"].str.split(";").str[0]
 
-y.index = y.index.astype(str)   # gene names
-y = y.rename(columns = {"ENCFF572SPV.bam": "count"})
+y.index = y.index.astype(str)  # gene names
+y = y.rename(columns={"ENCFF572SPV.bam": "count"})
 y = y.drop("Chr", axis=1)
 
 # creating X and Y dataframe for SVM
@@ -79,19 +79,19 @@ y_aligned_log_df = y_aligned_df.copy()
 y_aligned_log_df["count"] = np.log2(y_aligned_df["count"] + 1)
 
 # Feature engineering No.1
-X_aligned_df["H3K4me1_core_mean"] = X_aligned_df.iloc[:,38:42].mean(axis=1)
-X_aligned_df["H3K4me3_core_mean"] = X_aligned_df.iloc[:,118:122].mean(axis=1)
-X_aligned_df["H3K27ac_core_mean"] = X_aligned_df.iloc[:,198:202].mean(axis=1)
-X_aligned_df["H3K27me3_core_mean"] = X_aligned_df.iloc[:,278:282].mean(axis=1)
+X_aligned_df["H3K4me1_core_mean"] = X_aligned_df.iloc[:, 38:42].mean(axis=1)
+X_aligned_df["H3K4me3_core_mean"] = X_aligned_df.iloc[:, 118:122].mean(axis=1)
+X_aligned_df["H3K27ac_core_mean"] = X_aligned_df.iloc[:, 198:202].mean(axis=1)
+X_aligned_df["H3K27me3_core_mean"] = X_aligned_df.iloc[:, 278:282].mean(axis=1)
 
 # Feature Engineering No.2
-X_aligned_df["Actives_product"] = (X_aligned_df["H3K4me3_core_mean"] *X_aligned_df["H3K27ac_core_mean"])
+X_aligned_df["Actives_product"] = (X_aligned_df["H3K4me3_core_mean"] * X_aligned_df["H3K27ac_core_mean"])
 
 # Feature engineering No.3
 epsilon = 1e-6
 X_aligned_df["r_a_ratio"] = (
-    (X_aligned_df["H3K27me3_core_mean"] + epsilon) /
-    (X_aligned_df["H3K4me3_core_mean"] + epsilon)
+        (X_aligned_df["H3K27me3_core_mean"] + epsilon) /
+        (X_aligned_df["H3K4me3_core_mean"] + epsilon)
 )
 
 # split data into training and testing
@@ -101,10 +101,10 @@ y_series = y_aligned_log_df.loc[X_aligned_df.index, "count"]
 gss = GroupShuffleSplit(n_splits=1, test_size=0.2, random_state=42)
 train_idx, test_idx = next(gss.split(X_aligned_df, y_series, groups))
 X_train = X_aligned_df.iloc[train_idx]
-X_test  = X_aligned_df.iloc[test_idx]
+X_test = X_aligned_df.iloc[test_idx]
 
 y_train = y_series.iloc[train_idx]
-y_test  = y_series.iloc[test_idx]
+y_test = y_series.iloc[test_idx]
 
 # Model training first version
 X_train.columns = X_train.columns.astype(str)
