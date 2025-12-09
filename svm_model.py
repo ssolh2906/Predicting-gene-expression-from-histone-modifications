@@ -172,3 +172,15 @@ r2 = r2_score(y_test, y_pred)
 print(f"R-squared score: {r2}")
 pearson_coeff = pearsonr(y_test, y_pred)
 print(f"Pearson correlation coefficient: {pearson_coeff[0]}")
+
+with open('result/svm_model.pkl', 'wb') as f:
+    pickle.dump(svr, f)
+
+results = {
+    "mae": mae,
+    "r2": r2,
+    "pearson": pearson_coeff[0]
+}
+
+with open('result/test_result.pkl', 'wb') as f:
+    pickle.dump(results, f)
