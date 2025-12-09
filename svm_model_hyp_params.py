@@ -109,45 +109,6 @@ y_test = y_series.iloc[test_idx]
 # Model training first version
 X_train.columns = X_train.columns.astype(str)
 X_test.columns = X_test.columns.astype(str)
-'''
-svr = SVR().fit(X_train, y_train)
-
-# Model evaluation
-y_pred = svr.predict(X_test)
-mae = mean_absolute_error(y_test, y_pred)
-print("Mean Absolute Error:", mae)
-r2 = r2_score(y_test, y_pred)
-print(f"R-squared score: {r2}")
-pearson_coeff = pearsonr(y_test, y_pred)
-print(f"Pearson correlation coefficient: {pearson_coeff[0]}")'''
-
-# Hyperparameter tuning model version
-'''
-param_grid = {'C': [0.1, 1, 10, 100, 1000],
-			'gamma': [1, 0.1, 0.01, 0.001, 0.0001],
-      'epsilon': [0.1, 0.01],
-			'kernel': ['rbf']}
-
-grid = GridSearchCV(SVR(), param_grid, refit = True, verbose = 3, cv = 5, scoring='r2', n_jobs=-1)
-
-grid.fit(X_train, y_train)
-
-# Print best hyperparameters
-print("Best parameters:", grid.best_params_)
-
-# Best model predictions
-best_model = grid.best_estimator_
-print("Best model:", best_model)
-
-
-# Hyperparameter model evaluation
-y_pred = best_model.predict(X_test)
-mae = mean_absolute_error(y_test, y_pred)
-print("Mean Absolute Error:", mae)
-r2 = r2_score(y_test, y_pred)
-print(f"R-squared score: {r2}")
-pearson_coeff = pearsonr(y_test, y_pred)
-print(f"Pearson correlation coefficient: {pearson_coeff[0]}")'''
 
 # Use GPU if possible
 if torch.cuda.is_available():
@@ -161,6 +122,44 @@ else:
 torch.set_num_threads(12)
 
 print(f"Using device {device}")
+
+svr = SVR().fit(X_train, y_train)
+
+# Model evaluation
+y_pred = svr.predict(X_test)
+mae = mean_absolute_error(y_test, y_pred)
+print("Mean Absolute Error:", mae)
+r2 = r2_score(y_test, y_pred)
+print(f"R-squared score: {r2}")
+pearson_coeff = pearsonr(y_test, y_pred)
+print(f"Pearson correlation coefficient: {pearson_coeff[0]}")
+
+# Hyperparameter tuning model version
+
+param_grid = {'C': [0.1, 1, 10, 100, 1000],
+              'gamma': [1, 0.1, 0.01, 0.001, 0.0001],
+              'epsilon': [0.1, 0.01],
+              'kernel': ['rbf']}
+
+grid = GridSearchCV(SVR(), param_grid, refit=True, verbose=3, cv=5, scoring='r2', n_jobs=-1)
+
+grid.fit(X_train, y_train)
+
+# Print best hyperparameters
+print("Best parameters:", grid.best_params_)
+
+# Best model predictions
+best_model = grid.best_estimator_
+print("Best model:", best_model)
+
+# Hyperparameter model evaluation
+y_pred = best_model.predict(X_test)
+mae = mean_absolute_error(y_test, y_pred)
+print("Mean Absolute Error:", mae)
+r2 = r2_score(y_test, y_pred)
+print(f"R-squared score: {r2}")
+pearson_coeff = pearsonr(y_test, y_pred)
+print(f"Pearson correlation coefficient: {pearson_coeff[0]}")
 
 # Training with the best parameters
 
