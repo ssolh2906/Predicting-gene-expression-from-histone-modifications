@@ -1,4 +1,9 @@
 from sklearn.preprocessing import StandardScaler
+from sklearn.model_selection import GroupShuffleSplit
+from sklearn.svm import SVR
+from sklearn.model_selection import GridSearchCV
+from sklearn.metrics import mean_absolute_error, r2_score
+from scipy.stats import pearsonr
 import pandas as pd
 import numpy as np
 
@@ -86,4 +91,61 @@ X_aligned_df["r_a_ratio"] = (
     (X_aligned_df["H3K27me3_core_mean"] + epsilon) /
     (X_aligned_df["H3K4me3_core_mean"] + epsilon)
 )
-print(X_aligned_df)
+
+# split data into training and testing
+groups = y_aligned_log_df.loc[X_aligned_df.index, "Chr_trimmed"]
+
+y_series = y_aligned_log_df.loc[X_aligned_df.index, "count"]
+gss = GroupShuffleSplit(n_splits=1, test_size=0.2, random_state=42)
+train_idx, test_idx = next(gss.split(X_aligned_df, y_series, groups))
+X_train = X_aligned_df.iloc[train_idx]
+X_test  = X_aligned_df.iloc[test_idx]
+
+y_train = y_series.iloc[train_idx]
+y_test  = y_series.iloc[test_idx]
+'''
+# Model training first version
+X_train.columns = X_train.columns.astype(str)
+X_test.columns = X_test.columns.astype(str)
+
+svr = SVR().fit(X_train, y_train)
+
+# Model evaluation
+y_pred = svr.predict(X_test)
+mae = mean_absolute_error(y_test, y_pred)
+print("Mean Absolute Error:", mae)
+r2 = r2_score(y_test, y_pred)
+print(f"R-squared score: {r2}")
+pearson_coeff = pearsonr(y_test, y_pred)
+print(f"Pearson correlation coefficient: {pearson_coeff[0]}")'''
+
+# Hyperparameter tuning model version
+X_train.columns = X_train.columns.astype(str)
+X_test.columns = X_test.columns.astype(str)
+param_grid = {'C': [0.1, 1, 10, 100, 1000],
+			'gamma': [1, 0.1, 0.01, 0.001, 0.0001],
+      'epsilon': [0.1, 0.01],
+			'kernel': ['rbf']}
+
+grid = GridSearchCV(SVR(), param_grid, refit = True, verbose = 3, cv = 5, scoring='r2', n_jobs=-1)
+
+grid.fit(X_train, y_train)
+
+# Print best hyperparameters
+print("Best parameters:", grid.best_params_)
+
+# Best model predictions
+best_model = grid.best_estimator_
+print("Best model:", best_model)
+
+# Hyperparameter model evaluation
+y_pred = best_model.predict(X_test)
+mae = mean_absolute_error(y_test, y_pred)
+print("Mean Absolute Error:", mae)
+r2 = r2_score(y_test, y_pred)
+print(f"R-squared score: {r2}")
+pearson_coeff = pearsonr(y_test, y_pred)
+print(f"Pearson correlation coefficient: {pearson_coeff[0]}")
+
+'''Best parameters: {'C': 10, 'epsilon': 0.1, 'gamma': 0.001, 'kernel': 'rbf'}
+Best model: SVR(C=10, gamma=0.001)'''
