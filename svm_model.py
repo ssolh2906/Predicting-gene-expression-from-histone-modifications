@@ -103,11 +103,11 @@ X_test  = X_aligned_df.iloc[test_idx]
 
 y_train = y_series.iloc[train_idx]
 y_test  = y_series.iloc[test_idx]
-'''
+
 # Model training first version
 X_train.columns = X_train.columns.astype(str)
 X_test.columns = X_test.columns.astype(str)
-
+'''
 svr = SVR().fit(X_train, y_train)
 
 # Model evaluation
@@ -120,8 +120,7 @@ pearson_coeff = pearsonr(y_test, y_pred)
 print(f"Pearson correlation coefficient: {pearson_coeff[0]}")'''
 
 # Hyperparameter tuning model version
-X_train.columns = X_train.columns.astype(str)
-X_test.columns = X_test.columns.astype(str)
+'''
 param_grid = {'C': [0.1, 1, 10, 100, 1000],
 			'gamma': [1, 0.1, 0.01, 0.001, 0.0001],
       'epsilon': [0.1, 0.01],
@@ -138,6 +137,7 @@ print("Best parameters:", grid.best_params_)
 best_model = grid.best_estimator_
 print("Best model:", best_model)
 
+
 # Hyperparameter model evaluation
 y_pred = best_model.predict(X_test)
 mae = mean_absolute_error(y_test, y_pred)
@@ -145,7 +145,15 @@ print("Mean Absolute Error:", mae)
 r2 = r2_score(y_test, y_pred)
 print(f"R-squared score: {r2}")
 pearson_coeff = pearsonr(y_test, y_pred)
-print(f"Pearson correlation coefficient: {pearson_coeff[0]}")
+print(f"Pearson correlation coefficient: {pearson_coeff[0]}")'''
 
-'''Best parameters: {'C': 10, 'epsilon': 0.1, 'gamma': 0.001, 'kernel': 'rbf'}
-Best model: SVR(C=10, gamma=0.001)'''
+# Training with the best parameters
+
+svr = SVR(kernel='rbf', C=10, gamma=0.001, epsilon=0.1).fit(X_train, y_train)
+y_pred = svr.predict(X_test)
+mae = mean_absolute_error(y_test, y_pred)
+print("Mean Absolute Error:", mae)
+r2 = r2_score(y_test, y_pred)
+print(f"R-squared score: {r2}")
+pearson_coeff = pearsonr(y_test, y_pred)
+print(f"Pearson correlation coefficient: {pearson_coeff[0]}")
