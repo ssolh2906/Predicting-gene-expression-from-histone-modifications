@@ -134,8 +134,10 @@ with open('result/svm_model.pkl', 'wb') as f:
 results = {
     "mae": mae,
     "r2": r2,
-    "pearson": pearson_coeff[0]
+    "pearson": pearson_coeff[0],
+    "y_test": y_test.tolist(),
+    "y_pred": y_pred.tolist(),
 }
 
-with open('result/test_result.pkl', 'wb') as f:
+with open('result/svm_test_result.pkl', 'wb') as f:
     pickle.dump(results, f)
